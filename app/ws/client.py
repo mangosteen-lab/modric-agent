@@ -50,6 +50,16 @@ def _get_ip() -> str:
         s.close()
 
 
+def _is_container() -> bool:
+    """Whether the agent runs inside a container. Reported to Toil so the machines
+    panel steers container upgrades to redeploying the image (the in-app upgrade is
+    unreliable in a container: no uv/venv, and changes are lost on recreate)."""
+    if os.getenv("MODRIC_IN_CONTAINER", "").strip().lower() in ("1", "true", "yes"):
+        return True
+    # Docker sets /.dockerenv; Podman sets /run/.containerenv.
+    return os.path.exists("/.dockerenv") or os.path.exists("/run/.containerenv")
+
+
 def _collect_sysinfo() -> dict:
     system = platform.system()
     disk_path = "C:\\" if system == "Windows" else "/"
@@ -267,6 +277,7 @@ class SoilWSClient:
             "version":         self.version,
             "version_code":    self.version_code,
             "machine_version": self._machine_version(),
+            "container":       _is_container(),
             "commit":          self.commit,
             "auto_upgrade":    self.auto_upgrade,
             "upgrade_channel": self.upgrade_channel,

@@ -47,8 +47,11 @@ COPY conf/config.example.ini ./conf/config.example.ini
 # default (behaves as before); pass --build-arg to populate it.
 ARG MODRIC_AGENT_COMMIT=""
 
-# Logs go to stdout/stderr; unbuffered so `docker logs` is live.
+# Logs go to stdout/stderr; unbuffered so `docker logs` is live. MODRIC_IN_CONTAINER
+# tells the agent it's containerized (reported to Toil so the panel steers upgrades to
+# redeploying the image rather than the in-app upgrade).
 ENV PYTHONUNBUFFERED=1 \
+    MODRIC_IN_CONTAINER=1 \
     MODRIC_AGENT_CONFIG=/app/conf/config.ini \
     MODRIC_AGENT_COMMIT=${MODRIC_AGENT_COMMIT}
 

@@ -291,6 +291,31 @@ async def test_wheel_upgrade_uses_detached_installer():
     assert exits == [75]
 
 
+def test_is_container(monkeypatch):
+    from app.ws.client import _is_container
+    monkeypatch.setenv("MODRIC_IN_CONTAINER", "1")
+    assert _is_container() is True
+    monkeypatch.setenv("MODRIC_IN_CONTAINER", "false")
+    monkeypatch.setattr("os.path.exists", lambda p: False)
+    assert _is_container() is False
+
+
+@pytest.mark.asyncio
+async def test_register_reports_container_flag(monkeypatch):
+    monkeypatch.setenv("MODRIC_IN_CONTAINER", "1")
+    client = _make_client()
+    messages_sent = []
+    ws = AsyncMock()
+    async def capture(msg): messages_sent.append(json.loads(msg))
+    ws.send = capture
+    ws.__aiter__ = MagicMock(return_value=async_iter([
+        json.dumps({"type": "REGISTERED", "machine_id": "m-1"}),
+    ]))
+    with patch("app.ws.client._collect_sysinfo", return_value=_fake_sysinfo()):
+        await client._do_session(ws)
+    assert messages_sent[0]["container"] is True
+
+
 @pytest.mark.asyncio
 async def test_get_agent_log_returns_tail(tmp_path):
     log = tmp_path / "agent.log"
