@@ -53,6 +53,22 @@ MODRIC_TOIL_WSS_URL=wss://toil/ws/soil MODRIC_TOIL_API_KEY=key \
 | `MODRIC_AGENT_TARBALL_URL` | pin a release / internal mirror | latest release |
 | `FORCE_CONFIG` | overwrite an existing `config.ini` | (keep) |
 
+### Uninstall
+
+Removes the OS service (Linux systemd / Windows task or interactive launcher) or the
+container, then **prompts** whether to delete the agent's files (`PURGE=yes|no` skips the prompt):
+
+```bash
+# Linux / macOS service:
+curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/uninstall.sh | sudo bash
+# Docker container:
+sudo bash scripts/uninstall-container.sh <container-name>
+```
+```powershell
+# Windows (elevated PowerShell):
+irm https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/uninstall.ps1 | iex
+```
+
 The steps below describe a manual/from-source setup instead.
 
 ## Requirements
