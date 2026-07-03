@@ -75,6 +75,27 @@ def test_apply_source_archive_updates_code_preserves_config(tmp_path):
     assert (agent_root / ".venv" / "marker").read_text() == "keep"    # venv untouched
 
 
+def test_apply_source_archive_without_extractall_filter(tmp_path, monkeypatch):
+    # Simulate an older Python whose TarFile.extractall lacks the `filter` kwarg, so
+    # `filter="data"` raises TypeError — the extractor must fall back to a plain call.
+    orig = tarfile.TarFile.extractall
+
+    def no_filter(self, *args, **kwargs):
+        if "filter" in kwargs:
+            raise TypeError("extractall() got an unexpected keyword argument 'filter'")
+        return orig(self, *args, **kwargs)
+
+    monkeypatch.setattr(tarfile.TarFile, "extractall", no_filter)
+
+    agent_root = tmp_path / "agent"
+    (agent_root / "app").mkdir(parents=True)
+    archive = tmp_path / "modric-agent-1.0.5.tar.gz"
+    _make_source_tarball(archive)
+    with patch("app.core.updater.subprocess.check_call"):
+        _apply_source_archive(archive, agent_root)
+    assert (agent_root / "app" / "__init__.py").read_text() == "# new\n"
+
+
 def test_apply_source_archive_flat_and_zip(tmp_path):
     agent_root = tmp_path / "agent"
     (agent_root / "app").mkdir(parents=True)

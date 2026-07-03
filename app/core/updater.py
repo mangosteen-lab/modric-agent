@@ -206,7 +206,13 @@ def _extract_archive(artifact_path: Path, dest: Path) -> None:
             zf.extractall(dest)
     else:
         with tarfile.open(artifact_path) as tf:
-            tf.extractall(dest, filter="data")
+            # `filter="data"` is the safe extraction mode, but the keyword only exists
+            # on newer Pythons (3.12, and backported to 3.8.17+/3.9.17+/3.10.12+/3.11.4+).
+            # Fall back to a plain extract on older interpreters so the upgrade still works.
+            try:
+                tf.extractall(dest, filter="data")
+            except TypeError:
+                tf.extractall(dest)
 
 
 def _archive_source_root(extract_dir: Path) -> Path:
