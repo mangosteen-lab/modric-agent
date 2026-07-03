@@ -20,11 +20,18 @@ irm https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts
 
 **Docker container** (Linux) — runs the published image, prompts for a container name + the Toil
 connection, and bind-mounts config + logs under `/opt/mangosteen/modric-agent-<container_name>` so
-they persist across image upgrades. Upgrade a container by re-running with a newer image tag (not the
-in-app "Upgrade agent" button — see below):
+they persist across image upgrades (containers upgrade by rolling the image, not the in-app "Upgrade
+agent" button):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/install-container.sh | sudo bash
+```
+
+Upgrade a container to the latest image (preserves its name, restart policy, mounts, and config env):
+
+```bash
+sudo bash scripts/upgrade-container.sh <container-name>
+# or: curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/upgrade-container.sh | sudo bash -s -- <container-name>
 ```
 
 Non-interactive (CI/automation): pre-set the `MODRIC_*` env vars and no prompts are shown:
