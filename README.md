@@ -18,6 +18,15 @@ curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/
 irm https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/install.ps1 | iex
 ```
 
+**Docker container** (Linux) — runs the published image, prompts for a container name + the Toil
+connection, and bind-mounts config + logs under `/opt/mangosteen/modric-agent-<container_name>` so
+they persist across image upgrades. Upgrade a container by re-running with a newer image tag (not the
+in-app "Upgrade agent" button — see below):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/install-container.sh | sudo bash
+```
+
 Non-interactive (CI/automation): pre-set the `MODRIC_*` env vars and no prompts are shown:
 
 ```bash
