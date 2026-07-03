@@ -30,9 +30,13 @@ docker info >/dev/null 2>&1 || die "Cannot talk to Docker — is the daemon runn
 # --- container name: arg > env > prompt ------------------------------------
 NAME="${1:-${MODRIC_AGENT_CONTAINER_NAME:-}}"
 if [ -z "$NAME" ]; then
-  [ -e /dev/tty ] && read -r -p "Container name to upgrade: " NAME </dev/tty || true
+  if { exec 3</dev/tty; } 2>/dev/null; then
+    while [ -z "$NAME" ]; do read -r -p "Container name to upgrade: " NAME <&3 || true; done
+    exec 3<&-
+  else
+    die "No container name given (pass it as an argument or MODRIC_AGENT_CONTAINER_NAME)."
+  fi
 fi
-[ -n "$NAME" ] || die "No container name given."
 docker inspect "$NAME" >/dev/null 2>&1 || die "No container named '$NAME'."
 
 # --- read the existing container's config ----------------------------------

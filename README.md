@@ -27,11 +27,11 @@ agent" button):
 curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/install-container.sh | sudo bash
 ```
 
-Upgrade a container to the latest image (preserves its name, restart policy, mounts, and config env):
+Upgrade a container to the latest image (preserves its name, restart policy, mounts, and config env;
+omit `<container-name>` to be prompted):
 
 ```bash
-sudo bash scripts/upgrade-container.sh <container-name>
-# or: curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/upgrade-container.sh | sudo bash -s -- <container-name>
+curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/upgrade-container.sh | sudo bash -s -- <container-name>
 ```
 
 Non-interactive (CI/automation): pre-set the `MODRIC_*` env vars and no prompts are shown:
@@ -61,8 +61,8 @@ container, then **prompts** whether to delete the agent's files (`PURGE=yes|no` 
 ```bash
 # Linux / macOS service:
 curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/uninstall.sh | sudo bash
-# Docker container:
-sudo bash scripts/uninstall-container.sh <container-name>
+# Docker container (omit <container-name> to be prompted):
+curl -fsSL https://raw.githubusercontent.com/mangosteen-lab/modric-agent/master/scripts/uninstall-container.sh | sudo bash -s -- <container-name>
 ```
 ```powershell
 # Windows (elevated PowerShell):
