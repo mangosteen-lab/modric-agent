@@ -1,15 +1,17 @@
 name: release
 
 # Tagging a version (e.g. `git tag v1.1.0 && git push --tags`) builds the agent wheel,
-# computes its sha256, and publishes both to a GitHub Release. Point Toil's
-# [soil] upgrade_artifact_url at the wheel asset and upgrade_artifact_sha256 at the digest,
-# then bump [soil] latest_version — connected agents with auto_upgrade on will self-upgrade.
+# computes its sha256, and publishes both to a GitHub Release. It also builds and
+# pushes the container image to GHCR as ghcr.io/<owner>/modric-agent:<version> (+ latest)
+# — public images are free. Upgrade a containerized agent by pulling the new tag; point
+# Toil's [soil] upgrade_artifact_url/sha256/latest_version at the wheel for self-upgrade.
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: write   # create the GitHub Release
+  packages: write   # push the image to GHCR
 
 jobs:
   build-and-release:
@@ -17,6 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: Derive version + short sha
+        id: vars
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "sha_short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - name: Build wheel
         run: uv build --wheel
       - name: Compute checksums
@@ -30,3 +37,22 @@ jobs:
             dist/*.whl
             dist/SHA256SUMS
           generate_release_notes: true
+
+      # --- container image -> GHCR (public: free) ---
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile-py
+          push: true
+          build-args: |
+            MODRIC_AGENT_COMMIT=${{ steps.vars.outputs.sha_short }}
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ steps.vars.outputs.version }}
+            ghcr.io/${{ github.repository }}:latest
