@@ -286,10 +286,13 @@ class SoilWSClient:
             "labels":          self.labels,
             **sysinfo,
         }
+        # Always present the api_key; add the session_token only as a fast-path when we
+        # have one. Toil verifies the token first and falls back to the api_key, so a
+        # stale token (e.g. after a backend rebuild / JWT-key rotation) self-heals in the
+        # same REGISTER instead of wedging on "Missing api_key" until a manual restart.
+        msg["api_key"] = self.api_key
         if self.session_token:
             msg["session_token"] = self.session_token
-        else:
-            msg["api_key"] = self.api_key
 
         await ws.send(json.dumps(msg))
 

@@ -395,9 +395,12 @@ async def test_register_uses_session_token_on_reconnect():
     with patch("app.ws.client._collect_sysinfo", return_value=_fake_sysinfo()):
         await client._do_session(ws)
 
+    # On reconnect we send the session_token as a fast-path, but the api_key is always
+    # included as a fallback so a stale token (backend rebuild / JWT-key rotation) still
+    # authenticates in the same REGISTER instead of failing on "Missing api_key".
     reg = messages_sent[0]
     assert reg["session_token"] == "existing-session-tok"
-    assert "api_key" not in reg
+    assert reg["api_key"] == "test-api-key"
 
 
 @pytest.mark.asyncio
