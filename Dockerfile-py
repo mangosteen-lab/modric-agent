@@ -21,9 +21,13 @@
 FROM python:3.12-slim
 
 # Tooling the agent's Linux job scripts commonly need (bash to run shell steps,
-# curl/jq for the mstr-dev-helper calls, git for checkouts). Extend as needed.
+# curl/jq for the mstr-dev-helper calls, git for checkouts). The language runtimes
+# back the corresponding EScriptType values so those script types actually run here:
+# python (base image), bash (shell/auto), nodejs (node), ruby, perl, golang-go (go run).
+# golang-go is sizeable (~300 MB) — drop it from this list if you don't run Go steps.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash ca-certificates curl git jq \
+        nodejs ruby perl golang-go \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
