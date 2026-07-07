@@ -27,6 +27,40 @@ def test_run_python_script(mgr):
     assert timed_out is False
     assert any("hello modric-agent" in line for line in log_lines)
 
+def test_run_auto_shell_script(mgr):
+    # AUTO (9) resolves to the OS shell — SHELL on this POSIX test host.
+    log_lines = []
+    exit_code, timed_out = mgr.run_and_stream(
+        command_id="c-auto",
+        script_type=9,
+        script_content="echo hello-auto",
+        args=[],
+        timeout=30,
+        log_callback=lambda chunk, offset: log_lines.append(chunk),
+    )
+    assert exit_code == 0
+    assert timed_out is False
+    assert any("hello-auto" in line for line in log_lines)
+
+
+def test_missing_interpreter_reports_127(mgr, monkeypatch):
+    # With an empty PATH the node interpreter can't be found; we report it cleanly
+    # (exit 127 + a message) instead of raising.
+    monkeypatch.setenv("PATH", "")
+    log_lines = []
+    exit_code, timed_out = mgr.run_and_stream(
+        command_id="c-node",
+        script_type=5,   # NODE
+        script_content="console.log('x')",
+        args=[],
+        timeout=30,
+        log_callback=lambda chunk, offset: log_lines.append(chunk),
+    )
+    assert exit_code == 127
+    assert timed_out is False
+    assert any("not installed" in line for line in log_lines)
+
+
 def test_kill_running_command(mgr):
     results = {}
     def run():

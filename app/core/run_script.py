@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,18 +14,36 @@ from app.core.command import EScriptType
 _LOG_FLUSH_BYTES = 16384
 _LOG_FLUSH_SECONDS = 0.5
 
+# Conventional shell exit code for "command not found" — reported when the script's
+# interpreter is not installed on this machine.
+_INTERPRETER_MISSING = 127
+
+
+def _bash_or_sh() -> str:
+    """Prefer bash; fall back to POSIX sh on minimal images that lack bash."""
+    return shutil.which("bash") or "sh"
+
+
 EXT_MAP = {
     EScriptType.BAT:        ".bat",
     EScriptType.PYTHON:     ".py",
     EScriptType.SHELL:      ".sh",
     EScriptType.POWERSHELL: ".ps1",
+    EScriptType.NODE:       ".js",
+    EScriptType.RUBY:       ".rb",
+    EScriptType.PERL:       ".pl",
+    EScriptType.GO:         ".go",
 }
 
 CMD_MAP = {
     EScriptType.BAT:        lambda f: [f],
     EScriptType.PYTHON:     lambda f: [sys.executable, f],
-    EScriptType.SHELL:      lambda f: ["bash", f],
+    EScriptType.SHELL:      lambda f: [_bash_or_sh(), f],
     EScriptType.POWERSHELL: lambda f: ["powershell", "-ExecutionPolicy", "Bypass", "-File", f],
+    EScriptType.NODE:       lambda f: ["node", f],
+    EScriptType.RUBY:       lambda f: ["ruby", f],
+    EScriptType.PERL:       lambda f: ["perl", f],
+    EScriptType.GO:         lambda f: ["go", "run", f],
 }
 
 
@@ -45,23 +64,38 @@ class CRunScriptCommand:
         # COMMAND_DONE can distinguish a timeout from a manual KILL (both exit -1).
         self.timed_out      = False
 
+    def _effective_type(self) -> EScriptType:
+        """Resolve AUTO to a concrete type based on this machine's OS."""
+        if self.script_type is EScriptType.AUTO:
+            return EScriptType.BAT if os.name == "nt" else EScriptType.SHELL
+        return self.script_type
+
     def run(self) -> int:
-        ext = EXT_MAP[self.script_type]
+        stype = self._effective_type()
+        ext = EXT_MAP[stype]
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False,
                                          mode="w", encoding="utf-8") as f:
             f.write(self.script_content)
             script_path = f.name
 
         try:
-            cmd = CMD_MAP[self.script_type](script_path) + list(self.args)
-            self._process = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
+            cmd = CMD_MAP[stype](script_path) + list(self.args)
+            try:
+                self._process = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+            except FileNotFoundError:
+                # Interpreter isn't installed — surface a clear, actionable message
+                # instead of a raw traceback so the caller can react (e.g. install it).
+                self._log_callback(
+                    f"Interpreter '{cmd[0]}' is not installed on this machine "
+                    f"(script type {stype.name}).\n", 0)
+                return _INTERPRETER_MISSING
             offset = 0
 
             def stream_output():
